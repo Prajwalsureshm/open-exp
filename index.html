@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Car Shop — Single File Demo</title>
+  <style>
+    :root{
+      --bg:#f4f6fb; --card:#fff; --accent:#0b74ff; --muted:#6b7280;
+      --radius:12px;
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;
+      margin:0; background:var(--bg); color:#111; -webkit-font-smoothing:antialiased;
+    }
+
+    /* Header */
+    header{
+      background:linear-gradient(90deg,#0b74ff 0%,#2aa7ff 100%);
+      color:white; padding:18px 20px; display:flex; gap:16px; align-items:center;
+      justify-content:space-between;
+    }
+    header h1{margin:0;font-size:20px}
+    header .sub{font-size:13px;opacity:.95}
+
+    .container{max-width:1100px;margin:22px auto;padding:0 16px}
+
+    /* Controls */
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+    .searchbox{display:flex;gap:8px;align-items:center}
+    input[type=text], select{
+      padding:10px 12px;border-radius:8px;border:1px solid #dfe7f5;background:white;
+      font-size:14px;
+    }
+    .filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+    /* Layout */
+    .layout{display:grid;grid-template-columns:1fr 320px;gap:20px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .card{
+      background:var(--card);border-radius:var(--radius);overflow:hidden;
+      box-shadow:0 6px 18px rgba(16,24,40,0.06);cursor:pointer;display:flex;flex-direction:column;
+      transition:transform .12s ease;
+    }
+    .card:hover{transform:translateY(-6px)}
+    .card img{width:100%;height:140px;object-fit:cover;display:block}
+    .card .body{padding:12px;flex:1;display:flex;flex-direction:column}
+    .card h3{margin:0 0 6px;font-size:16px}
+    .meta{font-size:13px;color:var(--muted);margin-bottom:8px}
+    .price{margin-top:auto;font-weight:700;color:var(--accent)}
+
+    /* Cart */
+    .cart{background:var(--card);padding:12px;border-radius:var(--radius);box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+    .cart h3{margin-top:0}
+    .cart-item{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eef3fb}
+    .cart-item:last-child{border-bottom:0}
+
+    .btn{display:inline-block;padding:8px 12px;border-radius:8px;border:0;cursor:pointer;font-size:14px}
+    .btn-primary{background:var(--accent);color:white}
+    .btn-ghost{background:transparent;border:1px solid #e6eefc}
+
+    .about{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(16,24,40,0.04);margin-top:12px}
+
+    footer{color:#374151;text-align:center;margin:28px 0}
+
+    /* Modal */
+    .modal-backdrop{
+      position:fixed;inset:0;background:rgba(2,6,23,0.5);display:none;place-items:center;padding:24px;
+    }
+    .modal{background:var(--card);width:760px;max-width:100%;border-radius:12px;overflow:hidden}
+    .modal .content{display:flex;gap:12px;flex-wrap:wrap}
+    .modal img{width:50%;height:320px;object-fit:cover}
+    .modal .info{padding:16px;flex:1}
+
+    .inline{display:flex;gap:8px;align-items:center}
+
+    @media (max-width:900px){
+      .layout{grid-template-columns:1fr}
+      .modal img{width:100%;height:200px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <h1>Car Shop</h1>
+      <div class="sub">Find & buy your next car — demo</div>
+    </div>
+    <div class="inline">
+      <button class="btn btn-ghost" id="view-cart-btn">View Cart (<span id="cart-count">0</span>)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls">
+      <div class="searchbox">
+        <input id="search" type="text" placeholder="Search cars, model or features..." style="width:320px" />
+        <button class="btn btn-primary" id="search-btn">Search</button>
+      </div>
+
+      <div class="filters">
+        <select id="brand-filter" class="small">
+          <option value="">All Brands</option>
+        </select>
+
+        <select id="fuel-filter" class="small">
+          <option value="">All Fuel Types</option>
+          <option value="Petrol">Petrol</option>
+          <option value="Diesel">Diesel</option>
+          <option value="Electric">Electric</option>
+          <option value="Hybrid">Hybrid</option>
+        </select>
+
+        <label class="inline" style="align-items:center">
+          <small style="color:var(--muted);margin-right:6px">Max price:</small>
+          <select id="price-filter" class="small">
+            <option value="">No max</option>
+            <option value="20000">$20,000</option>
+            <option value="40000">$40,000</option>
+            <option value="60000">$60,000</option>
+            <option value="100000">$100,000</option>
+          </select>
+        </label>
+
+        <label class="inline" style="align-items:center">
+          <small style="color:var(--muted);margin-right:6px">Sort:</small>
+          <select id="sort" class="small">
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low → High</option>
+            <option value="price-desc">Price: High → Low</option>
+            <option value="name">Name A → Z</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <div class="layout">
+      <div>
+        <div class="grid" id="cars-grid">
+          <!-- cards injected here -->
+        </div>
+
+        <div class="about">
+          <h3>About</h3>
+          <p>
+            This demo car shop shows sample vehicles with real photos. Click any car card to see full details,
+            price and add to cart. Use search, filters and sort to find vehicles quickly. Cart persists in your browser storage.
+          </p>
+        </div>
+      </div>
+
+      <aside class="cart" id="cart-panel">
+        <h3>Your Cart</h3>
+        <div id="cart-list">No items in cart.</div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" id="clear-cart">Clear</button>
+          <button class="btn btn-primary" id="checkout">Checkout</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      <small>Demo single-file car shop • Built for learning</small>
+    </footer>
+  </main>
+
+  <!-- Modal for car details -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <div class="content">
+        <img id="modal-img" src="" alt="car" />
+        <div class="info">
+          <h2 id="modal-title"></h2>
+          <div class="meta" id="modal-sub"></div>
+          <p id="modal-desc" style="margin-top:8px"></p>
+          <p style="font-size:18px;margin-top:12px"><strong>Price: </strong><span id="modal-price"></span></p>
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+            <button class="btn btn-primary" id="add-to-cart">Add to cart</button>
+            <button class="btn" id="close-modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* Sample car data — images from Unsplash (free to use under Unsplash license).
+       Replace image URLs with your own assets if needed. */
+    const cars = [
+      {id:1, name:'Aurora X1', brand:'Aurora', price:27999, fuel:'Petrol', year:2023,
+        img:'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80',
+        desc:'Compact family sedan with modern infotainment and safety features.'},
+      {id:2, name:'Veloz Turbo', brand:'Veloz', price:45999, fuel:'Diesel', year:2024,
+        img:'https://images.unsplash.com/photo-1542367597-61e7d3b5ef7a?auto=format&fit=crop&w=1200&q=80',
+        desc:'Performance-oriented SUV with adaptive suspension.'},
+      {id:3, name:'Electra S', brand:'Electra', price:63999, fuel:'Electric', year:2025,
+        img:'https://images.unsplash.com/photo-1549921296-3a8d7d6b1a1c?auto=format&fit=crop&w=1200&q=80',
+        desc:'Long-range electric sedan with fast charging support.'},
+      {id:4, name:'Praxis Hybrid', brand:'Praxis', price:35999, fuel:'Hybrid', year:2022,
+        img:'https://images.unsplash.com/photo-1525609004556-c46c7d6cf023?auto=format&fit=crop&w=1200&q=80',
+        desc:'Efficient hybrid hatchback, great city fuel economy.'},
+      {id:5, name:'Comet Coupe', brand:'Comet', price:89999, fuel:'Petrol', year:2024,
+        img:'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80',
+        desc:'Luxury coupe with premium leather and drive modes.'},
+      {id:6, name:'Terra Hauler', brand:'Terra', price:54999, fuel:'Diesel', year:2023,
+        img:'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=80',
+        desc:'Robust pickup built for heavy duty and towing.'}
+    ];
+
+    // DOM refs
+    const grid = document.getElementById('cars-grid');
+    const brandFilter = document.getElementById('brand-filter');
+    const fuelFilter = document.getElementById('fuel-filter');
+    const priceFilter = document.getElementById('price-filter');
+    const sortSelect = document.getElementById('sort');
+    const searchInput = document.getElementById('search');
+    const searchBtn = document.getElementById('search-btn');
+
+    const modal = document.getElementById('modal');
+    const modalImg = document.getElementById('modal-img');
+    const modalTitle = document.getElementById('modal-title');
+    const modalSub = document.getElementById('modal-sub');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalPrice = document.getElementById('modal-price');
+    const addToCartBtn = document.getElementById('add-to-cart');
+    const closeModalBtn = document.getElementById('close-modal');
+
+    const cartListEl = document.getElementById('cart-list');
+    const cartCountEl = document.getElementById('cart-count');
+    const viewCartBtn = document.getElementById('view-cart-btn');
+    const clearCartBtn = document.getElementById('clear-cart');
+    const checkoutBtn = document.getElementById('checkout');
+
+    let currentCar = null;
+    let cart = loadCart();
+
+    // Populate brand filter
+    const brands = [...new Set(cars.map(c=>c.brand))].sort();
+    brands.forEach(b=>{
+      const opt = document.createElement('option'); opt.value=b; opt.textContent=b; brandFilter.appendChild(opt);
+    });
+
+    function formatPrice(n){ return '$' + n.toLocaleString(); }
+
+    function renderGrid(items){
+      grid.innerHTML = '';
+      if(!items.length){
+        grid.innerHTML = '<div style="grid-column:1/-1;padding:24px;background:#fff;border-radius:10px;text-align:center">No cars match your search/filters.</div>';
+        return;
+      }
+      items.forEach(car=>{
+        const card = document.createElement('div'); card.className='card';
+        card.innerHTML = `
+          <img src="${car.img}" alt="${car.name}" />
+          <div class="body">
+            <h3>${car.name}</h3>
+            <div class="meta">${car.brand} • ${car.year} • ${car.fuel}</div>
+            <div class="price">${formatPrice(car.price)}</div>
+          </div>`;
+        card.addEventListener('click',()=> openModal(car.id));
+        grid.appendChild(card);
+      });
+    }
+
+    function filterAndSort(){
+      let results = cars.slice();
+      const q = searchInput.value.trim().toLowerCase();
+      if(q) results = results.filter(c=> (c.name+" "+c.brand+" "+c.desc).toLowerCase().includes(q));
+      if(brandFilter.value) results = results.filter(c=> c.brand===brandFilter.value);
+      if(fuelFilter.value) results = results.filter(c=> c.fuel===fuelFilter.value);
+      if(priceFilter.value) results = results.filter(c=> c.price <= Number(priceFilter.value));
+      const s = sortSelect.value;
+      if(s==='price-asc') results.sort((a,b)=>a.price-b.price);
+      else if(s==='price-desc') results.sort((a,b)=>b.price-a.price);
+      else if(s==='name') results.sort((a,b)=> a.name.localeCompare(b.name));
+      renderGrid(results);
+    }
+
+    searchBtn.addEventListener('click',()=> filterAndSort());
+    [brandFilter,fuelFilter,priceFilter,sortSelect].forEach(el=>el.addEventListener('change',filterAndSort));
+    searchInput.addEventListener('keyup',(e)=>{ if(e.key==='Enter') filterAndSort(); });
+
+    // Modal handling
+    function openModal(id){
+      currentCar = cars.find(c=>c.id===id);
+      modalImg.src = currentCar.img;
+      modalTitle.textContent = currentCar.name;
+      modalSub.textContent = `${currentCar.brand} • ${currentCar.year} • ${currentCar.fuel}`;
+      modalDesc.textContent = currentCar.desc;
+      modalPrice.textContent = formatPrice(currentCar.price);
+      modal.style.display = 'grid';
+    }
+    closeModalBtn.addEventListener('click',()=> modal.style.display='none');
+    modal.addEventListener('click',(e)=>{ if(e.target===modal) modal.style.display='none'; });
+
+    // Cart functions
+    function loadCart(){ try{ return JSON.parse(localStorage.getItem('cart')||'[]'); }catch(e){return []} }
+    function saveCart(){ localStorage.setItem('cart',JSON.stringify(cart)); updateCartUI(); }
+
+    function addToCart(car){
+      const found = cart.find(i=>i.id===car.id);
+      if(found) found.qty+=1; else cart.push({id:car.id,name:car.name,price:car.price,qty:1});
+      saveCart();
+      alert(car.name + ' added to cart');
+    }
+
+    addToCartBtn.addEventListener('click',()=>{ if(currentCar){ addToCart(currentCar); modal.style.display='none'; } });
+
+    function updateCartUI(){
+      cartCountEl.textContent = cart.reduce((s,i)=>s+i.qty,0);
+      if(!cart.length){ cartListEl.innerHTML='No items in cart.'; return }
+      cartListEl.innerHTML = '';
+      cart.forEach(item=>{
+        const div = document.createElement('div'); div.className='cart-item';
+        div.innerHTML = `<div style="flex:1"><strong>${item.name}</strong><div style="font-size:13px;color:${'#6b7280'}">${item.qty} × ${formatPrice(item.price)}</div></div>
+          <div style="text-align:right">
+            <div style="font-weight:700">${formatPrice(item.price*item.qty)}</div>
+            <div style="margin-top:6px">
+              <button class='btn' data-id='${item.id}' data-action='inc'>+</button>
+              <button class='btn' data-id='${item.id}' data-action='dec'>−</button>
+              <button class='btn' data-id='${item.id}' data-action='rem'>Remove</button>
+            </div>
+          </div>`;
+        cartListEl.appendChild(div);
+      });
+    }
+
+    cartListEl.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const id = Number(btn.dataset.id); const action = btn.dataset.action;
+      const idx = cart.findIndex(i=>i.id===id); if(idx<0) return;
+      if(action==='inc') cart[idx].qty+=1;
+      else if(action==='dec'){ cart[idx].qty-=1; if(cart[idx].qty<=0) cart.splice(idx,1); }
+      else if(action==='rem') cart.splice(idx,1);
+      saveCart();
+    });
+
+    viewCartBtn.addEventListener('click', ()=>{
+      document.getElementById('cart-panel').scrollIntoView({behavior:'smooth'});
+    });
+
+    clearCartBtn.addEventListener('click', ()=>{ if(confirm('Clear cart?')){ cart=[]; saveCart(); } });
+    checkoutBtn.addEventListener('click', ()=>{
+      if(!cart.length){ alert('Cart empty'); return }
+      const total = cart.reduce((s,i)=>s + i.price*i.qty,0);
+      alert('Checkout — total: ' + formatPrice(total) + '\n(This is a demo; no payment processed)');
+      cart = []; saveCart();
+    });
+
+    // initial render
+    renderGrid(cars);
+    updateCartUI();
+  </script>
+</body>
+</html>
